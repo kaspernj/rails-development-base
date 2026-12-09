@@ -83,5 +83,18 @@ File.chmod(0600, "/etc/ssh/sshd_config")
 puts "Starting logging"
 system("/etc/init.d/syslog-ng start")
 
+# The agent daemons have to come up with the container rather than with the
+# first interactive session, and sshd below takes over as PID 1, so they are
+# spawned here and left to the container's own init. The uid/gid options go in
+# the trailing options hash - in the leading hash they would only be environment
+# variables and the child would stay root. HOME is named explicitly because the
+# spawn inherits root's HOME and both CLIs resolve their config from HOME.
+puts "Starting agent daemons"
+Process.spawn(
+  {"HOME" => "/home/dev", "USER" => "dev"},
+  "/bin/sh", "/shared/scripts/agent-daemons.sh",
+  :uid => 1000, :gid => 1000
+)
+
 puts "Running SSH daemon with debugging"
 system("/usr/sbin/sshd -D")
